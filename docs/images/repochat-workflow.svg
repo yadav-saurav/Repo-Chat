@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="360" viewBox="0 0 1120 360" role="img" aria-labelledby="title description">
+  <title id="title">How RepoChat works</title>
+  <desc id="description">Connect a GitHub repository, index source files into a vector database, ask a question, and receive a streamed answer with citations.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fafc"/>
+      <stop offset="1" stop-color="#eef2ff"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4f46e5"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#64748b"/>
+    </marker>
+    <style>
+      .title { font: 700 25px Arial, sans-serif; fill: #0f172a; }
+      .heading { font: 700 15px Arial, sans-serif; fill: #0f172a; }
+      .copy { font: 13px Arial, sans-serif; fill: #475569; }
+      .step { font: 700 12px Arial, sans-serif; fill: #fff; }
+      .node { fill: #fff; stroke: #cbd5e1; stroke-width: 1.5; }
+      .line { fill: none; stroke: #64748b; stroke-width: 2; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1120" height="360" rx="26" fill="url(#background)"/>
+  <text class="title" x="48" y="54">From repository to cited answer</text>
+
+  <rect x="48" y="110" width="220" height="176" rx="16" class="node"/>
+  <circle cx="78" cy="140" r="14" fill="url(#accent)"/>
+  <text class="step" x="74" y="144">1</text>
+  <text class="heading" x="70" y="185">Connect GitHub</text>
+  <text class="copy" x="70" y="211">Authorize RepoChat and</text>
+  <text class="copy" x="70" y="231">choose a repository.</text>
+  <text class="copy" x="70" y="263">Public or private repos</text>
+
+  <rect x="326" y="110" width="220" height="176" rx="16" class="node"/>
+  <circle cx="356" cy="140" r="14" fill="url(#accent)"/>
+  <text class="step" x="352" y="144">2</text>
+  <text class="heading" x="348" y="185">Index source files</text>
+  <text class="copy" x="348" y="211">Fetch eligible files, split</text>
+  <text class="copy" x="348" y="231">them into chunks, embed,</text>
+  <text class="copy" x="348" y="251">and store vectors.</text>
+
+  <rect x="604" y="110" width="220" height="176" rx="16" class="node"/>
+  <circle cx="634" cy="140" r="14" fill="url(#accent)"/>
+  <text class="step" x="630" y="144">3</text>
+  <text class="heading" x="626" y="185">Ask a question</text>
+  <text class="copy" x="626" y="211">RepoChat searches relevant</text>
+  <text class="copy" x="626" y="231">code chunks and uses the</text>
+  <text class="copy" x="626" y="251">context to ground the reply.</text>
+
+  <rect x="882" y="110" width="190" height="176" rx="16" class="node"/>
+  <circle cx="912" cy="140" r="14" fill="url(#accent)"/>
+  <text class="step" x="908" y="144">4</text>
+  <text class="heading" x="904" y="185">Review citations</text>
+  <text class="copy" x="904" y="211">Read the streamed answer</text>
+  <text class="copy" x="904" y="231">and open source links to</text>
+  <text class="copy" x="904" y="251">the referenced code.</text>
+
+  <path class="line" d="M268 198H318"/>
+  <path class="line" d="M546 198H596"/>
+  <path class="line" d="M824 198H874"/>
+</svg>

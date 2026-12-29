@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="660" viewBox="0 0 1120 660" role="img" aria-labelledby="title description">
+  <title id="title">RepoChat system architecture</title>
+  <desc id="description">A browser uses the Next.js client and Spring Boot API. The API connects to GitHub, PostgreSQL with pgvector, and configurable AI providers including Ollama, OpenRouter, and Cloudflare Workers AI.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fafc"/>
+      <stop offset="1" stop-color="#eef2ff"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4f46e5"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#64748b"/>
+    </marker>
+    <style>
+      .title { font: 700 28px Arial, sans-serif; fill: #0f172a; }
+      .subtitle { font: 14px Arial, sans-serif; fill: #475569; }
+      .label { font: 700 16px Arial, sans-serif; fill: #0f172a; }
+      .copy { font: 13px Arial, sans-serif; fill: #475569; }
+      .small { font: 12px Arial, sans-serif; fill: #64748b; }
+      .node { fill: #fff; stroke: #cbd5e1; stroke-width: 1.5; }
+      .line { fill: none; stroke: #64748b; stroke-width: 2; marker-end: url(#arrow); }
+      .dashed { stroke-dasharray: 6 6; }
+    </style>
+  </defs>
+  <rect width="1120" height="660" rx="26" fill="url(#background)"/>
+  <text class="title" x="48" y="58">RepoChat architecture</text>
+  <text class="subtitle" x="48" y="84">A GitHub-connected RAG assistant for exploring codebases</text>
+
+  <rect x="48" y="246" width="165" height="116" rx="16" class="node"/>
+  <circle cx="80" cy="279" r="13" fill="#e0e7ff"/>
+  <path d="M74 279h12M80 273v12" stroke="#4f46e5" stroke-width="2" stroke-linecap="round"/>
+  <text class="label" x="70" y="316">Browser</text>
+  <text class="copy" x="70" y="338">Sign in, index, chat</text>
+
+  <rect x="280" y="206" width="210" height="196" rx="18" class="node"/>
+  <rect x="280" y="206" width="210" height="9" rx="5" fill="url(#accent)"/>
+  <text class="label" x="304" y="250">Next.js client</text>
+  <text class="copy" x="304" y="276">Repository dashboard</text>
+  <text class="copy" x="304" y="298">Streaming chat UI</text>
+  <text class="copy" x="304" y="320">Citation links</text>
+  <text class="small" x="304" y="369">client/</text>
+
+  <rect x="565" y="174" width="240" height="260" rx="18" class="node"/>
+  <rect x="565" y="174" width="240" height="9" rx="5" fill="url(#accent)"/>
+  <text class="label" x="590" y="218">Spring Boot API</text>
+  <text class="copy" x="590" y="246">GitHub OAuth and API</text>
+  <text class="copy" x="590" y="268">File filtering and chunking</text>
+  <text class="copy" x="590" y="290">Embedding and retrieval</text>
+  <text class="copy" x="590" y="312">Streaming answer generation</text>
+  <rect x="588" y="344" width="194" height="52" rx="10" fill="#f1f5f9"/>
+  <text class="small" x="602" y="366">Java 25 · Spring AI</text>
+  <text class="small" x="602" y="384">backend/</text>
+
+  <rect x="886" y="108" width="188" height="104" rx="15" class="node"/>
+  <text class="label" x="908" y="145">GitHub</text>
+  <text class="copy" x="908" y="169">OAuth and repository files</text>
+  <text class="small" x="908" y="190">source and metadata</text>
+
+  <rect x="886" y="278" width="188" height="118" rx="15" class="node"/>
+  <text class="label" x="908" y="316">PostgreSQL</text>
+  <text class="copy" x="908" y="340">Application records</text>
+  <text class="copy" x="908" y="361">pgvector embeddings</text>
+  <text class="small" x="908" y="381">repository-scoped search</text>
+
+  <rect x="565" y="500" width="509" height="100" rx="15" class="node"/>
+  <text class="label" x="590" y="535">AI providers (configurable)</text>
+  <text class="copy" x="590" y="560">Ollama for local chat and embeddings</text>
+  <text class="copy" x="590" y="582">OpenRouter-compatible chat · Cloudflare Workers AI embeddings</text>
+
+  <path class="line" d="M213 304H272"/>
+  <path class="line" d="M490 304H557"/>
+  <path class="line" d="M805 230 878 174"/>
+  <path class="line" d="M805 320H878"/>
+  <path class="line" d="M685 434V492"/>
+  <path class="line dashed" d="M886 160 813 199"/>
+  <text class="small" x="823" y="233">OAuth / files</text>
+  <text class="small" x="825" y="305">metadata / vectors</text>
+  <text class="small" x="698" y="467">embeddings / LLM</text>
+
+  <text class="small" x="48" y="632">Local Compose additionally places Nginx in front of the web client and API.</text>
+</svg>

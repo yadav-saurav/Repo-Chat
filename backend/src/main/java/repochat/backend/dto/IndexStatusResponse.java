@@ -1,0 +1,18 @@
+package repochat.backend.dto;
+
+import java.time.Instant;
+import java.util.UUID;
+
+import repochat.backend.entity.IndexStatus;
+
+public record IndexStatusResponse(
+        UUID repositoryId,
+        IndexStatus indexStatus,
+        int filesTotal,
+        int filesProcessed,
+        int chunkCount,
+        Instant indexedAt,
+        Instant indexStartedAt,
+        Instant indexProgressUpdatedAt,
+        String errorMessage) {
+}

@@ -1,0 +1,403 @@
+export type IndexStatus = "PENDING" | "INDEXING" | "READY" | "FAILED";
+
+export type User = {
+  id: string;
+  githubId: number;
+  githubUsername: string;
+  displayName: string;
+  avatarUrl: string | null;
+};
+
+export type Repository = {
+  id: string;
+  githubRepoId: number;
+  owner: string;
+  name: string;
+  fullName: string;
+  isPrivate: boolean;
+  defaultBranch: string;
+  language: string | null;
+  htmlUrl: string | null;
+  description: string | null;
+  indexStatus: IndexStatus;
+  indexedAt: string | null;
+  indexedCommitSha: string | null;
+  indexStartedAt: string | null;
+  indexProgressUpdatedAt: string | null;
+  chunkCount: number;
+  filesTotal: number;
+  filesProcessed: number;
+  errorMessage: string | null;
+  rebuildingIndex: boolean;
+  indexRetryAvailable: boolean;
+};
+
+export type IndexStatusResponse = {
+  repositoryId: string;
+  indexStatus: IndexStatus;
+  filesTotal: number;
+  filesProcessed: number;
+  chunkCount: number;
+  indexedAt: string | null;
+  indexStartedAt: string | null;
+  indexProgressUpdatedAt: string | null;
+  errorMessage: string | null;
+};
+
+export type RepositoryFreshness = {
+  indexedCommitSha: string;
+  currentCommitSha: string;
+  upToDate: boolean;
+  checkedAt: string;
+};
+
+export type ChatSession = {
+  id: string;
+  repositoryId: string;
+  title: string;
+  createdAt: string;
+};
+
+export type Citation = {
+  filePath: string;
+  startLine: number | null;
+  endLine: number | null;
+  language: string | null;
+  commitSha?: string | null;
+  code?: string | null;
+  flaggedIrrelevant?: boolean;
+};
+
+export type CitationFeedback = {
+  filePath: string;
+  startLine: number | null;
+  endLine: number | null;
+  commitSha: string | null;
+  flaggedAt: string;
+  answerExcerpt: string;
+};
+
+export type ChatAnswerFeedbackRating = "HELPFUL" | "NOT_HELPFUL";
+export type ChatAnswerFeedbackReason =
+  | "MISSING_CONTEXT"
+  | "INCORRECT"
+  | "HARD_TO_FOLLOW";
+
+export type ChatMessage = {
+  id: string;
+  role: "USER" | "ASSISTANT";
+  content: string;
+  citations: Citation[];
+  createdAt: string;
+  noRelevantCode?: boolean;
+  clientMessageId?: string | null;
+  answerFeedbackRating?: ChatAnswerFeedbackRating | null;
+  answerFeedbackReason?: ChatAnswerFeedbackReason | null;
+};
+
+export type ChatMessagePage = {
+  messages: ChatMessage[];
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+};
+
+export type ChatStreamEvent =
+  | { type: "user_message"; message: ChatMessage }
+  | { type: "token"; token: string }
+  | { type: "saving" }
+  | { type: "assistant_message"; message: ChatMessage }
+  | { type: "done" };
+
+export function getCitationUrl(
+  repository: Pick<Repository, "htmlUrl">,
+  citation: Pick<Citation, "commitSha" | "filePath" | "startLine" | "endLine">,
+) {
+  if (!repository.htmlUrl || !citation.commitSha) {
+    return undefined;
+  }
+
+  const filePath = citation.filePath
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/");
+  const lineRange = citation.startLine
+    ? `#L${citation.startLine}${citation.endLine ? `-L${citation.endLine}` : ""}`
+    : "";
+
+  return `${repository.htmlUrl.replace(/\/$/, "")}/blob/${encodeURIComponent(citation.commitSha)}/${filePath}${lineRange}`;
+}
+
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function getApiBaseUrl() {
+  return process.env.NEXT_PUBLIC_API_BASE_URL || "";
+}
+
+export function getGithubLoginUrl() {
+  return `${getApiBaseUrl()}/oauth2/authorization/github`;
+}
+
+async function getCsrfToken(): Promise<string> {
+  const res = await fetch(`${getApiBaseUrl()}/api/auth/csrf`, {
+    credentials: "include",
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new ApiError(res.status, await parseError(res));
+  }
+  const data = (await res.json()) as { token?: unknown };
+  if (typeof data.token !== "string" || !data.token) {
+    throw new Error("The server did not return a CSRF token.");
+  }
+  return data.token;
+}
+
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+async function parseError(res: Response): Promise<string> {
+  try {
+    const data = await res.json();
+    const message = data.message ?? data.detail ?? data.error;
+    if (typeof message === "string" && message) {
+      return message;
+    }
+  } catch {
+    // Non-JSON error responses are common for proxy and gateway failures.
+  }
+  return res.statusText || `Request failed (HTTP ${res.status}).`;
+}
+
+export async function apiFetch<T>(
+  path: string,
+  init?: RequestInit,
+): Promise<T> {
+  const method = (init?.method ?? "GET").toUpperCase();
+  const headers = new Headers(init?.headers);
+  headers.set("Content-Type", "application/json");
+  if (!SAFE_METHODS.has(method)) {
+    headers.set("X-CSRF-TOKEN", await getCsrfToken());
+  }
+
+  const res = await fetch(`${getApiBaseUrl()}${path}`, {
+    ...init,
+    credentials: "include",
+    headers,
+  });
+
+  if (!res.ok) {
+    throw new ApiError(res.status, await parseError(res));
+  }
+
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
+  return res.json() as Promise<T>;
+}
+
+export async function streamChatMessage(
+  sessionId: string,
+  content: string,
+  clientMessageId: string,
+  onEvent: (event: ChatStreamEvent) => void,
+  signal?: AbortSignal,
+  broaderSearch = false,
+): Promise<void> {
+  const csrfToken = await getCsrfToken();
+  const res = await fetch(
+    `${getApiBaseUrl()}/api/chat/sessions/${sessionId}/messages`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "text/event-stream",
+        "X-CSRF-TOKEN": csrfToken,
+      },
+      body: JSON.stringify({
+        content,
+        clientMessageId,
+        broaderSearch,
+      }),
+      signal,
+    },
+  );
+
+  if (!res.ok) {
+    throw new ApiError(res.status, await parseError(res));
+  }
+  if (!res.body) {
+    throw new Error("The chat response did not include a stream.");
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let eventName = "";
+  let dataLines: string[] = [];
+  let receivedAssistantMessage = false;
+  let streamError: Error | null = null;
+
+  const dispatchEvent = () => {
+    if (dataLines.length === 0) {
+      eventName = "";
+      return;
+    }
+
+    const data = dataLines.join("\n");
+    switch (eventName) {
+      case "user_message":
+        onEvent({
+          type: "user_message",
+          message: JSON.parse(data) as ChatMessage,
+        });
+        break;
+      case "token":
+        onEvent({ type: "token", token: data });
+        break;
+      case "saving":
+        onEvent({ type: "saving" });
+        break;
+      case "assistant_message":
+        receivedAssistantMessage = true;
+        onEvent({
+          type: "assistant_message",
+          message: JSON.parse(data) as ChatMessage,
+        });
+        break;
+      case "done":
+        onEvent({ type: "done" });
+        break;
+      case "error": {
+        const errorData = JSON.parse(data) as { message?: unknown };
+        streamError = new Error(
+          typeof errorData.message === "string"
+            ? errorData.message
+            : "The chat response failed.",
+        );
+        break;
+      }
+    }
+
+    eventName = "";
+    dataLines = [];
+  };
+
+  const processLine = (line: string) => {
+    if (line === "") {
+      dispatchEvent();
+      return;
+    }
+    if (line.startsWith(":")) {
+      return;
+    }
+
+    const separator = line.indexOf(":");
+    const field = separator < 0 ? line : line.slice(0, separator);
+    let value = separator < 0 ? "" : line.slice(separator + 1);
+    if (value.startsWith(" ")) {
+      value = value.slice(1);
+    }
+
+    if (field === "event") {
+      eventName = value;
+    } else if (field === "data") {
+      dataLines.push(value);
+    }
+  };
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (value) {
+        buffer += decoder.decode(value, { stream: !done });
+      }
+
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() ?? "";
+      lines.forEach(processLine);
+
+      if (done) {
+        buffer += decoder.decode();
+        if (buffer) {
+          processLine(buffer);
+        }
+        dispatchEvent();
+        break;
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  if (streamError && !receivedAssistantMessage) {
+    throw streamError;
+  }
+  if (!receivedAssistantMessage) {
+    throw new Error("The chat stream ended before the reply was complete.");
+  }
+}
+
+export const api = {
+  me: () => apiFetch<User>("/api/auth/me"),
+  logout: () =>
+    apiFetch<void>("/api/auth/logout", {
+      method: "POST",
+    }),
+
+  listRepos: (refresh = true) =>
+    apiFetch<Repository[]>(`/api/repos?refresh=${refresh}`),
+  getRepo: (id: string) => apiFetch<Repository>(`/api/repos/${id}`),
+  checkRepoFreshness: (id: string) =>
+    apiFetch<RepositoryFreshness>(`/api/repos/${id}/freshness`),
+  startIndex: (id: string) =>
+    apiFetch<Repository>(`/api/repos/${id}/index`, { method: "POST" }),
+  indexStatus: (id: string) =>
+    apiFetch<IndexStatusResponse>(`/api/repos/${id}/status`),
+   createSession: (repositoryId: string, title?: string) =>
+    apiFetch<ChatSession>("/api/chat/sessions", {
+      method: "POST",
+      body: JSON.stringify({ repositoryId, title }),
+    }),
+  listSessions: (repositoryId: string) =>
+    apiFetch<ChatSession[]>(
+      `/api/chat/sessions?repositoryId=${encodeURIComponent(repositoryId)}`
+    ),
+  renameSession: (sessionId: string, title: string) =>
+    apiFetch<ChatSession>(`/api/chat/sessions/${sessionId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ title }),
+    }),
+  deleteSession: (sessionId: string) =>
+    apiFetch<void>(`/api/chat/sessions/${sessionId}`, {
+      method: "DELETE",
+    }),
+  getMessages: (sessionId: string, page = 0) =>
+    apiFetch<ChatMessagePage>(`/api/chat/sessions/${sessionId}?page=${page}&size=50`),
+  flagCitationIrrelevant: (messageId: string, citationIndex: number) =>
+    apiFetch<void>(
+      `/api/chat/messages/${messageId}/citations/${citationIndex}/irrelevant`,
+      { method: "POST" },
+    ),
+  submitAnswerFeedback: (
+    messageId: string,
+    rating: ChatAnswerFeedbackRating,
+    reason?: ChatAnswerFeedbackReason,
+  ) => apiFetch<ChatMessage>(`/api/chat/messages/${messageId}/feedback`, {
+    method: "PUT",
+    body: JSON.stringify({ rating, reason: reason ?? null }),
+  }),
+  listCitationFeedback: (repositoryId: string) =>
+    apiFetch<CitationFeedback[]>(
+      `/api/chat/repositories/${repositoryId}/citation-feedback`,
+    ),
+};
